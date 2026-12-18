@@ -22,7 +22,15 @@ fn tokenizeData(data: []const u8, allocator: std.mem.Allocator) ![]const []const
 }
 
 
-const Color = enum(u8) { r = 0b0000_0001, o = 0b0000_0010, y = 0b0000_0100, g = 0b0000_1000, b = 0b0001_0000, v = 0b0010_0000, wildcard = 0b1111_1111 };
+const Color = enum(u8) { 
+    r = 0b0000_0001,
+    o = 0b0000_0010,
+    y = 0b0000_0100,
+    g = 0b0000_1000,
+    b = 0b0001_0000,
+    v = 0b0010_0000,
+    wildcard = 0b1111_1111
+};
 
 fn bitAt(barcode: []const u8, idx: usize) !u8 {
     const s = barcode[idx .. idx + 1];
