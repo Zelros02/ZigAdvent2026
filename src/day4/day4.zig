@@ -34,14 +34,14 @@ fn task1(barcodes: []const[]const u8) !usize {
     var total: usize = 0;
     for (barcodes) |barcode| {
         minlookup: for (1..barcode.len + 1) |set_size| {
-        for (0..set_size) |z| {
-            var allowed: u8 = @backingInt(Color.wildcard);
-            var i: usize = 0;
-            while (i * set_size + z < barcode.len) : (i += 1) {
-                allowed &= try bitAt(barcode, i * set_size + z);
-                if (allowed == 0) continue :minlookup;
+            for (0..set_size) |z| {
+                var allowed: u8 = @backingInt(Color.wildcard);
+                var i: usize = 0;
+                while (i * set_size + z < barcode.len) : (i += 1) {
+                    allowed &= try bitAt(barcode, i * set_size + z);
+                    if (allowed == 0) continue :minlookup;
+                }
             }
-        }
             total += set_size;
             break;
         }
