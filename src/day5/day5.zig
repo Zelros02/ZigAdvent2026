@@ -34,58 +34,59 @@ const Microwave = struct {
 
     fn applyAll(self: *Microwave, instructions: std.ArrayList([]const u8)) !void {
         for (instructions.items) |instruction| {
-            try self.apply(instruction);
+            const candidate = try apply(self.screen, instruction);
+            self.screen = candidate;
         }
     }
 
-    fn apply(self: *Microwave, instruction: []const u8) !void {
-        switch (instruction.len) {
-            1 => self.add(instruction[0] - '0'),
+    fn apply(screen: usize, instruction: []const u8) !usize {
+        return switch (instruction.len) {
+            1 => add(screen, instruction[0] - '0'),
             2 => switch (instruction[0]) {
-                '*' => self.mult(instruction[1] - '0'),
-                '/' => self.div(instruction[1] - '0'),
-                else => return error.UnknownInstruction
+                '*' => mult(screen, instruction[1] - '0'),
+                '/' => div(screen, instruction[1] - '0'),
+                else => return error.UnknownInstruction,
             },
-            3 => try self.oct(),
+            3 => try oct(screen),
             4 => switch (instruction[2]) {
-                '>' => try self.replace(instruction[0], instruction[3]),
-                else => if (std.mem.eql(u8, instruction, "bksp")) self.bksp() else return error.UnknownInstruction
+                '>' => try replace(screen, instruction[0], instruction[3]),
+                else => if (std.mem.eql(u8, instruction, "bksp")) bksp(screen) else return error.UnknownInstruction,
             },
-            else => return error.UnknownInstruction
-        }
+            else => return error.UnknownInstruction,
+        };
     }
 
-    fn delete (self: *Microwave) void {
-        self.screen = 0;
+    fn delete(_: usize) usize {
+        return 0;
     }
 
-    fn add(self: *Microwave, number: usize) void {
-        self.screen = self.screen * 10 + number;
+    fn add(screen: usize, number: usize) usize {
+        return screen * 10 + number;
     }
 
-    fn div(self: *Microwave, number: usize) void {
-        self.screen /= number;
+    fn div(screen: usize, number: usize) usize {
+        return screen / number;
     }
 
-    fn mult(self: *Microwave, number: usize) void {
-        self.screen *= number;
+    fn mult(screen: usize, number: usize) usize {
+        return screen * number;
     }
 
-    fn replace(self: *Microwave, a: u8, b:u8) !void {
+    fn replace(screen: usize, a: u8, b: u8) !usize {
         var buf: [20]u8 = undefined;
-        const s = try std.fmt.bufPrint(&buf, "{d}", .{self.screen});
+        const s = try std.fmt.bufPrint(&buf, "{d}", .{screen});
         std.mem.replaceScalar(u8, s, a, b);
-        self.screen = try std.fmt.parseInt(usize, s, 10);
+        return try std.fmt.parseInt(usize, s, 10);
     }
 
-    fn oct(self: *Microwave) !void {
+    fn oct(screen: usize) !usize {
         var buf: [22]u8 = undefined;
-        const s = try std.fmt.bufPrint(&buf, "{o}", .{self.screen});
-        self.screen = try std.fmt.parseInt(usize, s, 10);
+        const s = try std.fmt.bufPrint(&buf, "{o}", .{screen});
+        return try std.fmt.parseInt(usize, s, 10);
     }
 
-    fn bksp(self: *Microwave) void {
-        self.screen /= 10;
+    fn bksp(screen: usize) usize {
+        return screen / 10;
     }
 };
 
@@ -132,6 +133,10 @@ fn task1(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
 
     return total;
 }
+
+// How the traversal works:
+// If we have the answer already move to the next operator.
+// If the answer would 
 
 fn task2(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
     _ = instructions;
