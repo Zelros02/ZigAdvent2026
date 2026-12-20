@@ -33,9 +33,9 @@ const Graph = struct {
         return g;
     }
 
-    fn getCost (self: *const Graph, A: ?Color, B: ?Color) !?u8 {
+    fn getCost (self: *const Graph, A: ?Color, B: ?Color) ?u8 {
         if (A == null or B == null) return null;
-        return self.data.get(A.?).get(B.?) orelse return error.InvalidEdge;
+        return self.data.get(A.?).get(B.?);
     }
 
     fn walk (self: *const Graph, path: []const u8) !u32 {
@@ -44,7 +44,7 @@ const Graph = struct {
         var next: ?Color = null;
         for (path) |value| {
             next = std.meta.stringToEnum(Color, (&value)[0..1]) orelse return error.WrongColor;
-            tCost += try self.getCost(curr, next) orelse 0;
+            tCost += self.getCost(curr, next) orelse return error.InvalidEdge;
             curr = next;
         }
 
@@ -77,7 +77,8 @@ fn task2(path: []const u8) !void {
         // std.debug.print("Adding {d} for color {d} subtracting {d}\n", .{count[k%n] * n, k%n, ((n - k + lastColorIdx) % n)});
         lastColorIdx = k % 6;
     }
-
+    // roygbv
+    // rrrvvvo  -> nr r * 6 + n3 v * 6 + nr o * 6 - 5 
     std.debug.print("Best path {d}\n", .{longestSize});
 }
 
