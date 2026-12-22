@@ -98,12 +98,8 @@ const Microwave = struct {
     }
 
 fn task1(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
-    // std.mem.sort([]const u8, instructions, {}, lessThan);
 
-    // std.debug.print("Instructions post sort:", .{});
-    // for (instructions) |instruction| {
-    //     std.debug.print(" {s}", .{instruction});
-    // }
+    if (instructions.len == 0) return error.NoInstructionsFound;
 
     var total: usize = 0;
     var microwave: Microwave = .{};
@@ -138,15 +134,16 @@ fn task1(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
 
 fn getIndexOfInstruction(instructions: [][]const u8, instruction: []const u8) !usize {
     for (instructions,  0..) |isntr, idx| {
-        if (std.mem.eql(u8, isntr, instruction)) return idx;
+        if (std.mem.eql(u8, isntr, instruction)) {
+            return idx;}
     }
     return error.SomethingWentVeryWrong;
 }
 
-fn getNextInstruction(instructions: [][]const u8, builder: std.ArrayList([]const u8)) ![]const u8 {
+fn getNextInstruction(instructions: [][]const u8, instr: []const u8) ![]const u8 {
     const next_idx = (try getIndexOfInstruction(
                 instructions,
-                builder.items[builder.items.len-1]) + 1);
+                instr) + 1);
     if (next_idx >= instructions.len) return error.Overflow;
     return (instructions[next_idx]);
 }
@@ -157,30 +154,40 @@ fn checkStringlimit(n: usize) bool { // Checks if the number has more than 4 dig
 
 fn task2(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
     
-    var builder: std.ArrayList([]const u8) = .empty;
+    if (instructions.len == 0) return error.NoInstructionsFound;
+
+    var stack: std.ArrayList(usize) = .empty;
     var set = std.AutoHashMap(usize, void).init(allocator);
 
     var total: usize = 0;
-    var microwave: Microwave = .{};
 
-    try builder.append(allocator, instructions[0]);
+    try stack.append(allocator, 0);
 
-
-    while(builder.items.len > 0) {
-        try microwave.applyAll(builder);
-        if (set.contains(microwave.screen) or checkStringlimit(microwave.screen)) {
-            _ = builder.pop();
-            const next = getNextInstruction(instructions, builder) catch {
-                continue;
-            } ;
-            try builder.append(allocator, next);
-        } else {
-            try set.put(microwave.screen, {});
-            total += microwave.screen;
-            microwave.screen = 0;
-            try builder.append(allocator, instructions[0]);
+    while(stack.pop()) |screen| {
+        for (instructions) |instr| {
+            const next = try Microwave.apply(screen, instr);
+            if (checkStringlimit(next) or set.contains(next)) continue;
+            try set.put(next, {});
+            total += next;
+            try stack.append(allocator, next);
         }
     }
+
+    // while(builder.items.len > 0) {
+    //     try microwave.applyAll(builder);
+    //     if (set.contains(microwave.screen) or checkStringlimit(microwave.screen)) {
+    //         const last_instr = builder.pop().?;
+    //         const next = getNextInstruction(instructions, last_instr) catch {
+    //             continue;
+    //         } ;
+    //         try builder.append(allocator, next);
+    //     } else {
+
+    //         try set.put(microwave.screen, {});
+    //         total += microwave.screen;
+    //         try builder.append(allocator, instructions[0]);
+    //     }
+    // }
 
     return total;
 }
