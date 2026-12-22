@@ -33,6 +33,7 @@ const Microwave = struct {
     screen: usize = 0,
 
     fn applyAll(self: *Microwave, instructions: std.ArrayList([]const u8)) !void {
+        self.screen = 0;
         for (instructions.items) |instruction| {
             const candidate = try apply(self.screen, instruction);
             self.screen = candidate;
@@ -41,7 +42,7 @@ const Microwave = struct {
 
     fn apply(screen: usize, instruction: []const u8) !usize {
         return switch (instruction.len) {
-            1 => add(screen, instruction[0] - '0'),
+            1 => append(screen, instruction[0] - '0'),
             2 => switch (instruction[0]) {
                 '*' => mult(screen, instruction[1] - '0'),
                 '/' => div(screen, instruction[1] - '0'),
@@ -60,7 +61,7 @@ const Microwave = struct {
         return 0;
     }
 
-    fn add(screen: usize, number: usize) usize {
+    fn append(screen: usize, number: usize) usize {
         return screen * 10 + number;
     }
 
@@ -75,7 +76,7 @@ const Microwave = struct {
     fn replace(screen: usize, a: u8, b: u8) !usize {
         var buf: [20]u8 = undefined;
         const s = try std.fmt.bufPrint(&buf, "{d}", .{screen});
-        std.mem.replaceScalar(u8, s, a, b);
+        std.mem.replaceScalar(u8, s, a, b); 
         return try std.fmt.parseInt(usize, s, 10);
     }
 
@@ -90,19 +91,19 @@ const Microwave = struct {
     }
 };
 
-    fn appendAndReset(self: *std.AutoHashMap(usize, void), mv: *Microwave, builder: std.ArrayList([]const u8)) !void {
+    fn applyAndReset(self: *std.AutoHashMap(usize, void), mv: *Microwave, builder: std.ArrayList([]const u8)) !void {
         try mv.applyAll(builder);
         try self.put(mv.screen, {});
-        mv.delete();
+        mv.screen = 0;
     }
 
 fn task1(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
-    std.mem.sort([]const u8, instructions, {}, lessThan);
+    // std.mem.sort([]const u8, instructions, {}, lessThan);
 
-    std.debug.print("Instructions post sort:", .{});
-    for (instructions) |instruction| {
-        std.debug.print(" {s}", .{instruction});
-    }
+    // std.debug.print("Instructions post sort:", .{});
+    // for (instructions) |instruction| {
+    //     std.debug.print(" {s}", .{instruction});
+    // }
 
     var total: usize = 0;
     var microwave: Microwave = .{};
@@ -112,13 +113,13 @@ fn task1(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
     for (0..3) |i| {
         if (i == 2) {try builder.append(allocator, instructions[instructions.len - 1]);} 
         else {try builder.append(allocator, instructions[i]);}
-        try appendAndReset(&set, &microwave ,builder);
+        try applyAndReset(&set, &microwave ,builder);
             for (instructions) |j| {
                 try builder.append(allocator, j);
-                try appendAndReset(&set, &microwave ,builder);
+                try applyAndReset(&set, &microwave ,builder);
                 for (instructions) |k| {
                     try builder.append(allocator, k);
-                    try appendAndReset(&set, &microwave ,builder);
+                    try applyAndReset(&set, &microwave ,builder);
                     _ = builder.pop();
             }
             _ = builder.pop();
@@ -134,13 +135,53 @@ fn task1(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
     return total;
 }
 
-// How the traversal works:
-// If we have the answer already move to the next operator.
-// If the answer would 
+
+fn getIndexOfInstruction(instructions: [][]const u8, instruction: []const u8) !usize {
+    for (instructions,  0..) |isntr, idx| {
+        if (std.mem.eql(u8, isntr, instruction)) return idx;
+    }
+    return error.SomethingWentVeryWrong;
+}
+
+fn getNextInstruction(instructions: [][]const u8, builder: std.ArrayList([]const u8)) ![]const u8 {
+    const next_idx = (try getIndexOfInstruction(
+                instructions,
+                builder.items[builder.items.len-1]) + 1);
+    if (next_idx >= instructions.len) return error.Overflow;
+    return (instructions[next_idx]);
+}
+
+fn checkStringlimit(n: usize) bool { // Checks if the number has more than 4 digits.
+    return n >= 10000;
+}
 
 fn task2(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
-    _ = instructions;
-    _ = allocator;
+    
+    var builder: std.ArrayList([]const u8) = .empty;
+    var set = std.AutoHashMap(usize, void).init(allocator);
+
+    var total: usize = 0;
+    var microwave: Microwave = .{};
+
+    try builder.append(allocator, instructions[0]);
+
+
+    while(builder.items.len > 0) {
+        try microwave.applyAll(builder);
+        if (set.contains(microwave.screen) or checkStringlimit(microwave.screen)) {
+            _ = builder.pop();
+            const next = getNextInstruction(instructions, builder) catch {
+                continue;
+            } ;
+            try builder.append(allocator, next);
+        } else {
+            try set.put(microwave.screen, {});
+            total += microwave.screen;
+            try builder.append(allocator, instructions[0]);
+        }
+    }
+
+    return total;
 }
 
 
@@ -166,7 +207,9 @@ pub fn main(init: std.process.Init) !void {
     const data = try readData(io, allocator, "input.txt");
     const instructions = try tokenizeData(data, allocator);
 
-    const total = try task1(instructions, allocator);
+    const total1 = try task1(instructions, allocator);
+    std.debug.print("\nTota1 is {d}\n", .{total1});
 
-    std.debug.print("\nTotal is {d}\n", .{total});
+    const total2 = try task2(instructions, allocator);
+    std.debug.print("\nTotal 2 is {d}\n", .{total2});
 }
