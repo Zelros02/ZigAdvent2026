@@ -177,6 +177,7 @@ fn task2(instructions: [][]const u8, allocator: std.mem.Allocator) !usize {
         } else {
             try set.put(microwave.screen, {});
             total += microwave.screen;
+            microwave.screen = 0;
             try builder.append(allocator, instructions[0]);
         }
     }
